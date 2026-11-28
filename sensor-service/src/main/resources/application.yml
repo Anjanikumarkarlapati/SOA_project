@@ -8,7 +8,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   application:
-    name: sensor-service
+    name: sensor-telemetry-service
   # Configure DB_URL / DB_USERNAME / DB_PASSWORD for PostgreSQL; unset = persistent local H2 file.
   datasource:
     url: ${DB_URL:jdbc:h2:file:${agritech.data-dir:./.run/data}/sensordb;AUTO_SERVER=TRUE;DATABASE_TO_LOWER=TRUE}
@@ -40,7 +40,11 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: sensor-telemetry-service
     prefer-ip-address: true
+    metadata-map:
+      display-name: sensor-telemetry-service
+      frontend-clients: sensorApi,telemetryApi
 
 management:
   endpoints:

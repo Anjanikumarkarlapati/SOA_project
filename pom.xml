@@ -40,6 +40,7 @@
     <module>climate-service</module>
     <module>recommendation-service</module>
     <module>irrigation-service</module>
+    <module>companion-service</module>
   </modules>
 
   <dependencyManagement>

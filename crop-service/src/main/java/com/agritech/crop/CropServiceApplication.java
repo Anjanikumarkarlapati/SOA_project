@@ -20,7 +20,7 @@ public class CropServiceApplication {
     }
 
     /**
-     * Resolves lb://sensor-service through Eureka and round-robins across its instances (FR-9).
+     * Resolves lb://sensor-telemetry-service through Eureka and round-robins across its instances (FR-9).
      * Short timeouts so a wedged sensor-service degrades this service instead of hanging it.
      */
     @Bean

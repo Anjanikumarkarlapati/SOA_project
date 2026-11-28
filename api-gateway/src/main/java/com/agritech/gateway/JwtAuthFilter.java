@@ -34,9 +34,10 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     static final Set<String> PUBLIC_PATHS = Set.of(
             "/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/google",
             "/actuator/health", "/fallback", "/swagger-ui.html",
-            "/auth-service/v3/api-docs", "/sensor-service/v3/api-docs",
-            "/crop-service/v3/api-docs", "/irrigation-service/v3/api-docs",
-            "/climate-service/v3/api-docs", "/recommendation-service/v3/api-docs");
+            "/auth-service/v3/api-docs", "/sensor-telemetry-service/v3/api-docs",
+            "/crop-property-farm-service/v3/api-docs", "/irrigation-valve-service/v3/api-docs",
+            "/climate-service/v3/api-docs", "/recommendation-service/v3/api-docs",
+            "/companion-service/v3/api-docs");
 
     private final SecretKey key;
     private final RevocationCache revocations;

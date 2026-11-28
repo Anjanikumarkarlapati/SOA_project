@@ -35,9 +35,12 @@ public class GatewayHealthController {
         // Available services
         Map<String, String> services = new LinkedHashMap<>();
         services.put("auth-service", "/api/auth/**");
-        services.put("sensor-service", "/api/sensors/**, /api/telemetry/**");
-        services.put("crop-service", "/api/crops/**");
-        services.put("irrigation-service", "/api/irrigation/**, /api/valves/**");
+        services.put("sensor-telemetry-service", "/api/sensors/**, /api/telemetry/**");
+        services.put("crop-property-farm-service", "/api/crops/**, /api/farm/**");
+        services.put("climate-service", "/api/climate/**");
+        services.put("recommendation-service", "/api/recommendations/**");
+        services.put("irrigation-valve-service", "/api/irrigation/**, /api/valves/**");
+        services.put("companion-service", "/api/companion/**");
         
         response.put("services", services);
         

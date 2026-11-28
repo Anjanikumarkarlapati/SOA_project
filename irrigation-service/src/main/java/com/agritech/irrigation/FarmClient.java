@@ -26,7 +26,7 @@ public class FarmClient {
     /** Current crop health, or empty if crop-service is unreachable. */
     public Optional<Map<String, Object>> cropHealth(String cropId) {
         try {
-            Map<String, Object> body = rest.exchange("http://crop-service/api/crops/" + cropId + "/health",
+            Map<String, Object> body = rest.exchange("http://crop-property-farm-service/api/crops/" + cropId + "/health",
                     HttpMethod.GET, null, new ParameterizedTypeReference<Map<String, Object>>() {}).getBody();
             return Optional.ofNullable(body);
         } catch (Exception e) {
@@ -38,7 +38,7 @@ public class FarmClient {
     /** Best-effort notification so field telemetry reflects the valve state. */
     public void notifyValveState(String cropId, String state, int durationMinutes) {
         try {
-            rest.postForObject("http://sensor-service/api/telemetry/field/" + cropId
+            rest.postForObject("http://sensor-telemetry-service/api/telemetry/field/" + cropId
                     + "/irrigation-event?state=" + state + "&durationMinutes=" + durationMinutes,
                     null, Void.class);
         } catch (Exception e) {

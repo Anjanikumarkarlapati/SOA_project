@@ -2,9 +2,9 @@ import { cropApi, isBackendUnreachableError, sensorApi, valveApi } from "@/lib/a
 import { isOfflineToken } from "@/lib/auth";
 
 export type PipelineServiceName =
-  | "crop-service"
-  | "sensor-service"
-  | "irrigation-service";
+  | "crop-property-farm-service"
+  | "sensor-telemetry-service"
+  | "irrigation-valve-service";
 
 export interface PipelineStepResult {
   stage: "Monitoring" | "Sensor" | "Irrigation";
@@ -36,7 +36,7 @@ function buildSimulatedResult(executedAt: string): PipelineRunResult {
     steps: [
       {
         stage: "Monitoring",
-        service: "crop-service",
+        service: "crop-property-farm-service",
         endpoint: "POST /api/crops/analyze",
         status: "SIMULATED",
         latencyMs: 12,
@@ -44,7 +44,7 @@ function buildSimulatedResult(executedAt: string): PipelineRunResult {
       },
       {
         stage: "Sensor",
-        service: "sensor-service",
+        service: "sensor-telemetry-service",
         endpoint: "GET /api/sensors/summary",
         status: "SIMULATED",
         latencyMs: 8,
@@ -52,7 +52,7 @@ function buildSimulatedResult(executedAt: string): PipelineRunResult {
       },
       {
         stage: "Irrigation",
-        service: "irrigation-service",
+        service: "irrigation-valve-service",
         endpoint: "GET /api/valves/summary",
         status: "SIMULATED",
         latencyMs: 9,
@@ -97,15 +97,15 @@ export async function runInterServicePipeline(token: string): Promise<PipelineRu
       steps: [
         {
           stage: "Monitoring",
-          service: "crop-service",
+          service: "crop-property-farm-service",
           endpoint: "POST /api/crops/analyze",
           status: "OK",
           latencyMs: Math.max(1, Math.round(t1 - t0)),
-          summary: `Analyzed ${analyzedCount} crop parcel(s) via Eureka-routed crop-service`,
+          summary: `Analyzed ${analyzedCount} crop parcel(s) via Eureka-routed crop-property-farm-service`,
         },
         {
           stage: "Sensor",
-          service: "sensor-service",
+          service: "sensor-telemetry-service",
           endpoint: "GET /api/sensors/summary",
           status: "OK",
           latencyMs: Math.max(1, Math.round(t2 - t1)),
@@ -113,7 +113,7 @@ export async function runInterServicePipeline(token: string): Promise<PipelineRu
         },
         {
           stage: "Irrigation",
-          service: "irrigation-service",
+          service: "irrigation-valve-service",
           endpoint: "GET /api/valves/summary",
           status: "OK",
           latencyMs: Math.max(1, Math.round(t3 - t2)),

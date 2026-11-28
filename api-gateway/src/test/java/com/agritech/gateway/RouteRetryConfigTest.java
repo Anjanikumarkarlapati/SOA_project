@@ -24,8 +24,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class RouteRetryConfigTest {
 
     private static final Set<String> API_ROUTES = Set.of(
-            "auth-service", "sensor-service", "crop-service",
-            "climate-service", "recommendation-service", "irrigation-service");
+            "auth-service", "sensor-telemetry-service", "crop-property-farm-service",
+            "climate-service", "recommendation-service", "irrigation-valve-service",
+            "companion-service");
 
     @Test
     void allApiRoutesRetryGetOnIoAndPrematureCloseInsideCircuitBreaker() throws Exception {

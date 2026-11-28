@@ -52,7 +52,7 @@ for app in json.load(open(sys.argv[1]))['applications']['application']:
     for i in app['instance']:
         print(f"        {app['name']:<20} {i['instanceId']:<48} {i['status']}")
 EOF
-for svc in SENSOR-SERVICE CROP-SERVICE IRRIGATION-SERVICE; do
+for svc in SENSOR-TELEMETRY-SERVICE CROP-PROPERTY-FARM-SERVICE IRRIGATION-VALVE-SERVICE; do
   n=$(json "len([i for a in json.load(sys.stdin)['applications']['application'] if a['name']=='$svc' for i in a['instance'] if i['status']=='UP'])" "$TMP/apps.json")
   [ "${n:-0}" -ge 2 ]; check "$svc has 2+ UP instances registered" $?
 done
@@ -72,9 +72,9 @@ lb_check() { # lb_check <label> <uri-template> <gateway-path> <port1> <port2>
   [ $((a1 - a0)) -ge 5 ] && [ $((b1 - b0)) -ge 5 ]
   check "$1: 20 requests split $((a1 - a0)) / $((b1 - b0)) across :$4 and :$5" $?
 }
-lb_check "sensor-service"     /api/sensors/summary      /api/sensors/summary      8082 18082
-lb_check "crop-service"       /api/crops/summary        /api/crops/summary        8083 18083
-lb_check "irrigation-service" /api/valves/summary       /api/valves/summary       8084 18084
+lb_check "sensor-telemetry-service"   /api/sensors/summary      /api/sensors/summary      8082 18082
+lb_check "crop-property-farm-service" /api/crops/summary        /api/crops/summary        8083 18083
+lb_check "irrigation-valve-service"   /api/valves/summary       /api/valves/summary       8084 18084
 
 echo
 echo "== Replicas share state =="

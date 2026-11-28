@@ -42,7 +42,11 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: recommendation-service
     prefer-ip-address: true
+    metadata-map:
+      display-name: recommendation-service
+      frontend-clients: recommendationApi
 management:
   endpoints:
     web:

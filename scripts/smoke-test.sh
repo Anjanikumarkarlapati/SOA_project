@@ -116,8 +116,8 @@ echo "== Scenario 3: service discovery, token lifecycle, gateway hardening =="
 EUREKA="${EUREKA:-http://localhost:8761}"
 curl -s -H 'Accept: application/json' "$EUREKA/eureka/apps" > "$TMP/apps.json"
 [ "$(json "sorted(a['name'] for a in json.load(sys.stdin)['applications']['application'])" "$TMP/apps.json")" \
-  = "['API-GATEWAY', 'AUTH-SERVICE', 'CLIMATE-SERVICE', 'CROP-SERVICE', 'IRRIGATION-SERVICE', 'RECOMMENDATION-SERVICE', 'SENSOR-SERVICE']" ]
-check "all seven API services are registered in Eureka" $?
+  = "['API-GATEWAY', 'AUTH-SERVICE', 'CLIMATE-SERVICE', 'COMPANION-SERVICE', 'CROP-PROPERTY-FARM-SERVICE', 'IRRIGATION-VALVE-SERVICE', 'RECOMMENDATION-SERVICE', 'SENSOR-TELEMETRY-SERVICE']" ]
+check "all eight services (gateway + seven APIs) are registered in Eureka" $?
 
 [ "$(json "json.load(sys.stdin)['expiresIn']" "$TMP/admin.json")" = "900" ]
 check "access tokens are short-lived (15 min)" $?
@@ -159,8 +159,12 @@ curl -s -o /dev/null -w '%{http_code}' -X POST "$GATEWAY/api/telemetry/ingest" -
 [ "$(cat "$TMP/code")" = "413" ]; check "request bodies over 1 MB are refused (413)" $?
 
 curl -s -H "Authorization: Bearer $ADMIN" "$GATEWAY/actuator/circuitbreakers" > "$TMP/cb.json"
-[ "$(json "len(json.load(sys.stdin)['circuitBreakers'])" "$TMP/cb.json")" = "6" ]
-check "a circuit breaker guards each of the six routes" $?
+[ "$(json "len(json.load(sys.stdin)['circuitBreakers'])" "$TMP/cb.json")" = "7" ]
+check "a circuit breaker guards each of the seven routes" $?
+
+curl -s -o "$TMP/mandi.json" -w '%{http_code}' -H "Authorization: Bearer $ADMIN" "$GATEWAY/api/companion/mandi" > "$TMP/code"
+[ "$(cat "$TMP/code")" = "200" ] && [ "$(json "len(json.load(sys.stdin)['rates']) > 0" "$TMP/mandi.json")" = "True" ]
+check "companion mandi route responds through gateway (200)" $?
 
 echo
 echo "== Cleanup and logout =="

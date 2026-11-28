@@ -112,9 +112,9 @@ describe("Microservices Contract, Postman Collection & Telemetry Dataset", () =>
     const liveResult = await runInterServicePipeline("jwt-admin-token");
     expect(liveResult.mode).toBe("LIVE");
     expect(liveResult.steps.map((s) => s.service)).toEqual([
-      "crop-service",
-      "sensor-service",
-      "irrigation-service",
+      "crop-property-farm-service",
+      "sensor-telemetry-service",
+      "irrigation-valve-service",
     ]);
     expect(liveResult.steps.every((s) => s.status === "OK")).toBe(true);
     expect(fetchSpy).toHaveBeenCalledTimes(3);

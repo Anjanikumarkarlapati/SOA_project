@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import {
+  companionApi,
   irrigationApi,
   isBackendUnreachableError,
   isPropertyEndpointUnavailableError,
@@ -10,6 +11,8 @@ import {
   sensorApi,
   valveApi,
   type CreateIrrigationSchedulePayload,
+  type CreatePmfbyPackPayload,
+  type CreateRoznamchaPayload,
   type IrrigationEvent,
   type IrrigationSchedule,
   type Property,
@@ -2046,10 +2049,50 @@ export const useFarmStore = create<FarmStoreState>()(
                 }
                 break;
               }
-              case "pmfby_evidence":
-              case "roznamcha_entry":
-                // Local-first companion ledgers do not have a Java backend endpoint yet.
+              case "pmfby_evidence": {
+                const p = item.payload ?? {};
+                const payload: CreatePmfbyPackPayload = {
+                  packId: String(p.packId ?? p.id ?? item.resourceId),
+                  farmId: resolveApiFarmId(String(p.farmId ?? item.farmId)),
+                  cropName: String(p.cropName ?? "Paddy"),
+                  lossCause: String(p.lossCause ?? "Crop Loss"),
+                  incidentIso: String(p.incidentIso ?? p.incidentAt ?? item.createdAt),
+                  incidentAt: String(p.incidentAt ?? p.incidentIso ?? item.createdAt),
+                  lat: Number(p.lat ?? 0),
+                  lon: Number(p.lon ?? 0),
+                  mediaIds: Array.isArray(p.mediaIds) ? p.mediaIds.map(String) : [],
+                  ...(p.notes ? { notes: String(p.notes) } : {}),
+                  ...(p.createdAt ? { createdAt: String(p.createdAt) } : {}),
+                };
+                await companionApi.createPmfbyPack(payload, token);
                 break;
+              }
+              case "roznamcha_entry": {
+                const p = item.payload ?? {};
+                const payload: CreateRoznamchaPayload = {
+                  entryId: String(p.entryId ?? p.id ?? item.resourceId),
+                  farmId: resolveApiFarmId(String(p.farmId ?? item.farmId)),
+                  category: String(p.category ?? p.eventType ?? "note"),
+                  eventType: String(p.eventType ?? p.category ?? "note"),
+                  title: String(p.title ?? "Field entry"),
+                  details: String(p.details ?? p.summary ?? ""),
+                  summary: String(p.summary ?? p.details ?? p.title ?? "Field entry"),
+                  ...(typeof p.soilMoisturePct === "number"
+                    ? { soilMoisturePct: p.soilMoisturePct }
+                    : {}),
+                  ...(typeof p.rainMm === "number" ? { rainMm: p.rainMm } : {}),
+                  ...(typeof p.waterLitres === "number" ? { waterLitres: p.waterLitres } : {}),
+                  ...(p.timestamp || p.recordedAt
+                    ? {
+                        timestamp: String(p.timestamp ?? p.recordedAt),
+                        recordedAt: String(p.recordedAt ?? p.timestamp),
+                      }
+                    : {}),
+                  ...(p.sig ? { sig: String(p.sig) } : {}),
+                };
+                await companionApi.createRoznamcha(payload, token);
+                break;
+              }
             }
             flushed += 1;
           } catch (err) {

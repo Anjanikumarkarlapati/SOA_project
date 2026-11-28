@@ -6,7 +6,7 @@ System architecture for **AgriTech FieldShield & Daily Kisan Companion**, synthe
 
 ## 1. End-to-End System Topology
 
-The platform pairs an installable, offline-first **Next.js 16 + Astryx Field Portal (`frontend/`, `:5000`)** with an existing **Spring Cloud Microservices Backend (`:8080`, Eureka `:8761`)**. All 10 Daily Kisan Companion enhancements execute inside `frontend/` and Next.js server route handlers (`/api/*`), leaving all Java services untouched.
+The platform pairs an installable, offline-first **Next.js 16 + Astryx Field Portal (`frontend/`, `:5000`)** with the **Spring Cloud Microservices Backend (`:8080`, Eureka `:8761`)**, including the 7th Spring Boot microservice **`companion-service (:8088)`** routed via `api-gateway :8080/api/companion/**` with Flyway `companion_service` schema persistence and East-West Eureka calls for FPO summary. Next.js server route handlers (`/api/*`) continue to execute server-side Gemini AI calls and public feed fetches with local-first IndexedDB/`localStorage` queues syncing via `useFarmStore.flushOutbox()`.
 
 ```mermaid
 flowchart LR
@@ -19,14 +19,19 @@ flowchart LR
     SHELL --> GW["Spring Cloud API Gateway (:8080, HS256 JWT + CircuitBreaker)"]
     GW --> EUREKA["Eureka Discovery (:8761)"]
     GW --> AUTH["auth-service (Local JWT + Supabase Google OAuth)"]
-    GW --> CROP["crop-service (FarmProperty, WaterDetails, CropIntent)"]
+    GW --> CROP["crop-property-farm-service (FarmProperty, WaterDetails, CropIntent)"]
     GW --> CLIM["climate-service (Forecast + Historical Cache)"]
-    GW --> SENS["sensor-service (Probes + Paginated Telemetry)"]
-    GW --> IRRI["irrigation-service (Schedules, Valves, Events)"]
+    GW --> SENS["sensor-telemetry-service (Probes + Paginated Telemetry)"]
+    GW --> IRRI["irrigation-valve-service (Schedules, Valves, Events)"]
+    GW --> COMP["companion-service (:8088, Flyway companion_service schema)"]
+    COMP -. East-West Eureka .-> CROP
+    COMP -. East-West Eureka .-> SENS
+    COMP -. East-West Eureka .-> IRRI
     AUTH --> PG["PostgreSQL (127.0.0.1)"]
     CROP --> PG
     SENS --> PG
     IRRI --> PG
+    COMP --> PG
 ```
 
 ---
@@ -37,8 +42,8 @@ AST extraction across `145` communities (`99%` `EXTRACTED`, `0%` `AMBIGUOUS`) de
 
 | Community / Hub | Primary File | Graph Role & Responsibilities |
 |---|---|---|
-| **Farm State & Outbox (`43` edges)** | `frontend/src/lib/property-store.ts` | `useFarmStore` (`farmerMode`, `farmLocation`, `properties`, `syncOutbox`), `usePropertyWizard`, `getActiveProperty()`, `safeStateStorage`, `clearSessionData()` |
-| **Typed Gateway Client (`33` edges)** | `frontend/src/lib/api.ts` | `request()`, `tryRefreshJwt()`, `isOfflineToken()` guard, `authApi`, `propertyApi`, `sensorApi`, `valveApi`, `cropApi`, `climateApi`, `irrigationApi`, `telemetryApi` |
+| **Farm State & Outbox (`43` edges)** | `frontend/src/lib/property-store.ts` | `useFarmStore` (`farmerMode`, `farmLocation`, `properties`, `syncOutbox`), `usePropertyWizard`, `getActiveProperty()`, `safeStateStorage`, `clearSessionData()`, `flushOutbox()` sync for `roznamcha_entry` and `pmfby_evidence` |
+| **Typed Gateway Client (`33` edges)** | `frontend/src/lib/api.ts` | `request()`, `tryRefreshJwt()`, `isOfflineToken()` guard, `authApi`, `propertyApi`, `sensorApi`, `valveApi`, `cropApi`, `climateApi`, `irrigationApi`, `telemetryApi`, `companionApi` (`/api/companion/*`) |
 | **Astryx Workspace Shell (`32` edges)** | `frontend/src/components/AppLayout.tsx`, `AstryxProvider.tsx` | `agritechFieldTheme` (`Theme` + `LinkProvider`), desktop `SideNav`, mobile 5-tab `MobileNav`, parcel/location header, theme & 11-locale switchers |
 | **Auth & Session Isolation (`30` edges)** | `frontend/src/lib/auth.ts`, `AuthProvider.tsx` | `useAuthStore`, Google OAuth via `supabase.ts` (`startGoogleSignIn` open-redirect guard), offline demo fallback, full logout purge |
 | **Agronomic Engine** | `frontend/src/lib/fieldshield.ts` | Pure FAO-56 `computeWaterBudget()`, `evaluateValveInterlock()` (Rain-Hold `>=50%` or `>=10mm`, Soil-Saturation ceiling, Wind `>=20 km/h`), `buildVernacularShiftBriefing()` |
@@ -61,13 +66,13 @@ AST extraction across `145` communities (`99%` `EXTRACTED`, `0%` `AMBIGUOUS`) de
 |---|---|---|---|---|---|
 | **1** | **Simple Farmer Mode + Location Cascade** | `/dashboard`, Header (`Task 1 & 2`) | `SegmentedControl` (`simple \| full`), 3x `Selector` (`State -> District -> Mandal`), `Grid` + `>=52px` `ClickableCard` tiles | `indian-locations.ts`, `property-store.ts` | Persisted in `useFarmStore`; syncs `/mandi`, `/updates`, `/schemes` automatically |
 | **2** | **Deterministic 6 AM Action Card** | `/dashboard` (`Task 2`) | `Card`/`BezelCard` focal anchor, `StatusDot` Spray-Safe Clock (`SAFE/CAUTION/HOLD`), `Button` (`Listen`, `WhatsApp`) | `fieldshield.ts`, `daily-briefing.ts`, `/api/ai/tts` | 100% deterministic offline Water/Spray/Market verdict; `gemini-3.8-flash-lite-tts` WAV or `speechSynthesis` fallback |
-| **3** | **Kisan Roznamcha** | `/dashboard` (`Task 2`) | `Drawer` (`>=640px`) / `BottomSheet` (`<640px`), `List` + `Item` + `Timestamp`, `@media print` sheet | `roznamcha.ts` | Auto-signed valve/moisture/weather entries queued in `syncOutbox` (`roznamcha_entry`) |
+| **3** | **Kisan Roznamcha** | `/dashboard` (`Task 2`) | `Drawer` (`>=640px`) / `BottomSheet` (`<640px`), `List` + `Item` + `Timestamp`, `@media print` sheet | `roznamcha.ts`, `companionApi.createRoznamcha` | Auto-signed valve/moisture/weather entries queued in `syncOutbox` (`roznamcha_entry`) and flushed to `companion-service (:8088)` (`companion_service.roznamcha_entries`) |
 | **4** | **"Kyun?" Dialect Explanations** | Verdict cards (`Task 2`) | `Collapsible` / `ToggleButton` + `Section` + `.type-lead` `Text` | `daily-briefing.ts` (`evaluateValveInterlock().reasons`) | 2-sentence Indic explanation citing exact moisture %, rain mm/prob, and wind km/h |
-| **5** | **State Agri-Pulse & Custom Link Truth Shield + Image Report** | `/updates` (`Task 3`) | `SegmentedControl`, `InputGroup`+`TextInput`, `ProgressBar` (`0-100%`), `Collapsible` rubric, `Citation`, `List`/`Item` rows | `url-safety.ts`, `truth-score.ts`, `truth-report-image.ts`, `/api/state-pulse/{feed,verify}` | Stale-while-revalidate feed + SSRF pre-check + offline `1080x1080` Canvas PNG report for WhatsApp groups |
-| **6** | **Mandi & MSP Board + Personal Break-Even Bar** | `/mandi` (`Task 4`) | Controlled `NumberInput` cost bar + `ProgressBar`, edge-to-edge `Table` (`en-IN` `₹/q`, `StatusDot`) | `mandi-data.ts`, `GET /api/mandi` | Cached APMC/e-NAM rates + instant client break-even margin after transport |
-| **7** | **Govt Schemes, AgriStack & 72-Hr PMFBY Locker** | `/schemes` (`Task 5 & 6`) | `TabList`/`Tab`, PMKSY `45%/55%` `NumberInput`, `CheckboxList` (11-digit Farmer ID), live 72-hr `Timer` | `schemes-data.ts`, `media-queue.ts`, `GET /api/schemes` | Checklists in `localStorage`; GPS + compressed crop-loss photos in IndexedDB (`pmfby_evidence`) |
+| **5** | **State Agri-Pulse & Custom Link Truth Shield + Image Report** | `/updates` (`Task 3`) | `SegmentedControl`, `InputGroup`+`TextInput`, `ProgressBar` (`0-100%`), `Collapsible` rubric, `Citation`, `List`/`Item` rows | `url-safety.ts`, `truth-score.ts`, `truth-report-image.ts`, `/api/state-pulse/{feed,verify}`, `companionApi.verifyPulse` | Stale-while-revalidate feed + SSRF pre-check + offline `1080x1080` Canvas PNG report + `companion_service.truth_verifications` |
+| **6** | **Mandi & MSP Board + Personal Break-Even Bar** | `/mandi` (`Task 4`) | Controlled `NumberInput` cost bar + `ProgressBar`, edge-to-edge `Table` (`en-IN` `₹/q`, `StatusDot`) | `mandi-data.ts`, `GET /api/mandi`, `companionApi.getMandi` | Cached APMC/e-NAM rates + instant client break-even margin after transport |
+| **7** | **Govt Schemes, AgriStack & 72-Hr PMFBY Locker** | `/schemes` (`Task 5 & 6`) | `TabList`/`Tab`, PMKSY `45%/55%` `NumberInput`, `CheckboxList` (11-digit Farmer ID), live 72-hr `Timer` | `schemes-data.ts`, `media-queue.ts`, `GET /api/schemes`, `companionApi.createPmfbyPack` | Checklists in `localStorage`; GPS + compressed crop-loss photos in IndexedDB (`pmfby_evidence`), flushed to `companion-service (:8088)` (`companion_service.pmfby_evidence_packs`) |
 | **8** | **Crop Photo Doctor** | Modal / Simple Mode (`Task 5 & 7`) | `Dialog`, `CropImagePicker` (`FileInput` `capture="environment"`, `LiveCameraModal`, gallery, drop/paste), `Thumbnail`, `Banner` | `media-capabilities.ts`, `image-prep.ts`, `image-sniff.ts`, `POST /api/ai/diagnose` | `gemini-3.8-flash` structured JSON (`isHealthy`, `problems[]`, per-acre medicines) or IndexedDB queue (`crop_diagnosis`) |
-| **9** | **Vernacular Voice Companion + FPO 1-to-50 Broadcast** | Sheet + `/dashboard` (`Task 7`) | `BottomSheet`/`Drawer` + editable `TextArea` transcript, FPO `Table`/`List` + `Button` broadcast | `/api/ai/transcribe` (`gemini-3.5-transcribe`), `/api/ai/tts`, `FpoBroadcastPanel` | Web Speech fallback offline; aggregates 50 member parcels into one WhatsApp morning crew card |
+| **9** | **Vernacular Voice Companion + FPO 1-to-50 Broadcast** | Sheet + `/dashboard` (`Task 7`) | `BottomSheet`/`Drawer` + editable `TextArea` transcript, FPO `Table`/`List` + `Button` broadcast | `/api/ai/transcribe` (`gemini-3.5-transcribe`), `/api/ai/tts`, `FpoBroadcastPanel`, `companionApi.getFpoSummary` | Web Speech fallback offline; East-West Eureka summary from `companion-service (:8088)` + WhatsApp crew card |
 | **10** | **Installable Offline-First PWA & Mobile 5-Tab Thumb Bar** | App Shell (`Task 1 & 8`) | `Banner` (`OnlineStatusBanner`), `PWAInstallButton`, `MobileNav` (`Today`, `Mandi`, `Updates`, `Schemes`, `Camera/Voice`) | `manifest.ts`, `sw.ts` (`@serwist/next`), `AppLayout.tsx`, `i18n.tsx` | Precached shell + `<=15%` sticky chrome + Playwright verification at `390x844` and `1280x800` |
 
 ---

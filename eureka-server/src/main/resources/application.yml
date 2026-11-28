@@ -13,8 +13,8 @@ spring:
 eureka:
   instance:
     hostname: localhost
-    lease-renewal-interval-in-seconds: 30      # PRD 8.1 health check interval
-    lease-expiration-duration-in-seconds: 90   # PRD 8.1 de-registration timeout
+    lease-renewal-interval-in-seconds: 15      # PRD 8.1 health check interval
+    lease-expiration-duration-in-seconds: 45   # PRD 8.1 de-registration timeout
   client:
     register-with-eureka: false
     fetch-registry: false
@@ -22,9 +22,10 @@ eureka:
     # Self-preservation off in dev so a stopped service actually disappears from the registry.
     enable-self-preservation: false
     eviction-interval-timer-in-ms: 15000
+    response-cache-update-interval-ms: 5000
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics

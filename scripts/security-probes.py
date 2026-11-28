@@ -35,9 +35,9 @@ from collections import Counter
 GATEWAY = "http://localhost:8080"
 SERVICES = {  # direct ports, bypassing the gateway (host firewall is the only thing stopping this)
     "auth-service": "http://localhost:8081",
-    "sensor-service": "http://localhost:8082",
-    "crop-service": "http://localhost:8083",
-    "irrigation-service": "http://localhost:8084",
+    "sensor-telemetry-service": "http://localhost:8082",
+    "crop-property-farm-service": "http://localhost:8083",
+    "irrigation-valve-service": "http://localhost:8084",
     "climate-service": "http://localhost:8086",
     "recommendation-service": "http://localhost:8087",
 }
@@ -345,13 +345,13 @@ def group_harden():
 
     # H01 direct service port with a signature forged from the committed default secret
     hdrs = sign_internal(DEFAULT_INTERNAL_SECRET, "attacker@example.test", "ADMIN", "FARM-001")
-    st, body, err = call(SERVICES["sensor-service"], "GET", "/api/sensors", headers=hdrs)
+    st, body, err = call(SERVICES["sensor-telemetry-service"], "GET", "/api/sensors", headers=hdrs)
     record("H01", "harden", "A forged gateway signature using the committed default secret is refused",
            "VULNERABLE" if st == 200 else "SECURE",
            f"direct :8082/api/sensors with default-secret HMAC -> {st} {str(body)[:80] if body else err}")
 
     # H02 direct port without any signature
-    st, body, err = call(SERVICES["sensor-service"], "GET", "/api/sensors")
+    st, body, err = call(SERVICES["sensor-telemetry-service"], "GET", "/api/sensors")
     record("H02", "harden", "Direct service port rejects unsigned identity headers",
            "SECURE" if st == 401 else "VULNERABLE", f"-> {st}")
 
@@ -362,7 +362,7 @@ def group_harden():
            "VULNERABLE" if leaks else "SECURE", f"GET /actuator/gateway/routes -> {st}")
 
     # H04 service actuator detail
-    st, body, _ = call(SERVICES["crop-service"], "GET", "/actuator/env")
+    st, body, _ = call(SERVICES["crop-property-farm-service"], "GET", "/actuator/env")
     record("H04", "harden", "Service /actuator/env is not readable",
            "SECURE" if st in (401, 403, 404) else "VULNERABLE", f"-> {st}")
 

@@ -86,6 +86,7 @@ $services = @(
     @{ Name = 'climate-service';    Port = 8086 },
     @{ Name = 'recommendation-service'; Port = 8087 },
     @{ Name = 'irrigation-service'; Port = 8084 },
+    @{ Name = 'companion-service';  Port = 8088 },
     @{ Name = 'api-gateway';        Port = 8080 }
 )
 
@@ -93,7 +94,8 @@ $services = @(
 $replicaServices = @(
     @{ Name = 'sensor-service';     Port = 18082; Label = 'sensor-service#2' },
     @{ Name = 'crop-service';       Port = 18083; Label = 'crop-service#2' },
-    @{ Name = 'irrigation-service'; Port = 18084; Label = 'irrigation-service#2' }
+    @{ Name = 'irrigation-service'; Port = 18084; Label = 'irrigation-service#2' },
+    @{ Name = 'companion-service';  Port = 18088; Label = 'companion-service#2' }
 )
 
 function Get-PortOwner {

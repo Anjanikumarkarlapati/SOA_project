@@ -23,7 +23,7 @@ import java.util.Map;
 public class SensorClient {
 
     private static final Logger log = LoggerFactory.getLogger(SensorClient.class);
-    private static final String BASE = "http://sensor-service/api/telemetry";
+    private static final String BASE = "http://sensor-telemetry-service/api/telemetry";
 
     private final RestTemplate rest;
 
@@ -56,7 +56,7 @@ public class SensorClient {
     /** Registers one simulated soil sensor on a newly added field. Returns false if sensor-service is down. */
     public boolean provisionSensor(String fieldId, String farmId) {
         try {
-            rest.postForObject("http://sensor-service/api/sensors/register", Map.of(
+            rest.postForObject("http://sensor-telemetry-service/api/sensors/register", Map.of(
                     "deviceId", "SENSOR-" + fieldId,
                     "farmId", farmId,
                     "sensorType", "soil-moisture-temperature",
@@ -75,7 +75,7 @@ public class SensorClient {
      */
     public void removeSensor(String fieldId) {
         try {
-            rest.delete("http://sensor-service/api/sensors/SENSOR-" + fieldId);
+            rest.delete("http://sensor-telemetry-service/api/sensors/SENSOR-" + fieldId);
         } catch (Exception e) {
             log.warn("could not deregister the sensor for field {}: {}", fieldId, e.getMessage());
         }
@@ -88,7 +88,7 @@ public class SensorClient {
      */
     public void provisionFarmDevice(String deviceId, String fieldId, String farmId, List<String> capabilities,
                                     Map<String, Double> simProfile) {
-        rest.postForObject("http://sensor-service/api/sensors/register", Map.of(
+        rest.postForObject("http://sensor-telemetry-service/api/sensors/register", Map.of(
                 "deviceId", deviceId,
                 "farmId", farmId,
                 "sensorType", "farm-sensor-kit",
@@ -99,7 +99,7 @@ public class SensorClient {
 
     /** The farmer changed crop or sensors. Throws if sensor-service cannot be reached. */
     public void updateFarmDevice(String deviceId, List<String> capabilities, Map<String, Double> simProfile) {
-        rest.put("http://sensor-service/api/sensors/" + deviceId, Map.of(
+        rest.put("http://sensor-telemetry-service/api/sensors/" + deviceId, Map.of(
                 "capabilities", capabilities,
                 "simProfile", simProfile));
     }
@@ -107,7 +107,7 @@ public class SensorClient {
     /** Every reading of one device in [from, to). Throws if sensor-service cannot be reached. */
     public List<Map<String, Object>> deviceReadings(String deviceId, Instant from, Instant to) {
         List<Map<String, Object>> body = rest.exchange(
-                "http://sensor-service/api/telemetry/" + deviceId + "?from={from}&to={to}",
+                "http://sensor-telemetry-service/api/telemetry/" + deviceId + "?from={from}&to={to}",
                 HttpMethod.GET, null, new ParameterizedTypeReference<List<Map<String, Object>>>() {},
                 from.toString(), to.toString()).getBody();
         return body == null ? List.of() : body;
@@ -116,7 +116,7 @@ public class SensorClient {
     /** The device's newest reading, or empty when it has none or sensor-service is down. */
     public Map<String, Object> deviceLatest(String deviceId) {
         try {
-            Map<String, Object> body = rest.exchange("http://sensor-service/api/telemetry/" + deviceId + "/latest",
+            Map<String, Object> body = rest.exchange("http://sensor-telemetry-service/api/telemetry/" + deviceId + "/latest",
                     HttpMethod.GET, null, new ParameterizedTypeReference<Map<String, Object>>() {}).getBody();
             return body == null ? Map.of() : body;
         } catch (Exception e) {

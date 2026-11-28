@@ -116,7 +116,7 @@ class JwtAuthFilterTest {
     @Test
     void publicPathsAreExactMatches() {
         assertTrue(JwtAuthFilter.isPublic("/api/auth/login"));
-        assertTrue(JwtAuthFilter.isPublic("/sensor-service/v3/api-docs"));
+        assertTrue(JwtAuthFilter.isPublic("/sensor-telemetry-service/v3/api-docs"));
         assertTrue(JwtAuthFilter.isPublic("/v3/api-docs/swagger-config"));
         assertFalse(JwtAuthFilter.isPublic("/api/auth/loginX"));
         assertFalse(JwtAuthFilter.isPublic("/api/auth/me"));

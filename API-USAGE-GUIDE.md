@@ -51,18 +51,19 @@ Useful commands:
 | `.\scripts\stack.ps1 stop` | Stop everything |
 | `.\scripts\stack.ps1 restart` | Stop then start |
 
-The six services and what they own:
+The microservices and what they own (including the 7th Spring Boot microservice `companion-service` on `:8088`):
 
 | Service | Port | Responsible for |
 |---|---|---|
 | eureka-server | 8761 | Service registry (dashboard: http://localhost:8761) |
 | auth-service | 8081 | Login, JWT tokens, roles |
-| sensor-service | 8082 | Sensor devices + telemetry |
-| crop-service | 8083 | Crop health analysis + alerts |
-| irrigation-service | 8084 | Valves + watering schedules |
+| sensor-telemetry-service | 8082 | Sensor devices + telemetry (`sensorApi`, `telemetryApi`) |
+| crop-property-farm-service | 8083 | Crop health analysis + farm/property facade (`cropApi`, `propertyApi`, `farmApi`) |
+| irrigation-valve-service | 8084 | Valves + watering schedules (`irrigationApi`, `valveApi`) |
+| companion-service | 8088 | Daily Kisan Companion (Roznamcha, PMFBY, Truth Shield, Mandi, Schemes, FPO summary) |
 | **api-gateway** | **8080** | **The single URL you use for everything** |
 
-> **Postman base URL = `http://localhost:8080`.** You never call 8081–8084 directly. The gateway
+> **Postman base URL = `http://localhost:8080`.** You never call 8081–8088 directly. The gateway
 > routes `/api/...` paths to the right service. After `start`, wait ~30s for all gateway routes to
 > register before your first request.
 
@@ -183,6 +184,16 @@ Real login response:
 - **POST** `/{valveId}/close` — close it *(admin)*
 - **POST** `/emergency-stop?reason=...` — close all *(admin)*
 - GET `` / `/{valveId}/status` / `/summary`
+
+### Companion — `/api/companion` (`companion-service :8088`)
+All endpoints enforce `CallerContext` multi-tenant isolation (`401` when unauthenticated, `404` on cross-tenant IDs).
+- `GET /roznamcha` · **POST** `/roznamcha` · **DELETE** `/roznamcha/{entryId}` — signed Kisan Roznamcha ledger entries
+- `GET /pmfby` · **POST** `/pmfby` · **DELETE** `/pmfby/{packId}` — 72-hr PMFBY loss-evidence packs (`mediaIds` + GPS)
+- `GET /pulse/feed?stateCode=OD&district=` · **POST** `/pulse/verify` · `GET /pulse/history` — State Agri-Pulse & SSRF-guarded 4-factor Truth Shield
+- `GET /mandi?stateCode=OD&crop=Paddy` · **POST** `/mandi/break-even` — APMC/e-NAM rates & break-even profit calculation
+- `GET /schemes?stateCode=OD` · **POST** `/schemes/pmksy-estimate` — central/state schemes & PMKSY `45%/55%` subsidy estimator
+- `GET /preferences` · **PUT** `/preferences` — persisted farmer mode, location cascade, and unit/pump preferences
+- `GET /fpo/summary` — East-West Eureka aggregation across `crop-property-farm-service`, `sensor-telemetry-service`, and `irrigation-valve-service` (with graceful peer fallback)
 
 ---
 

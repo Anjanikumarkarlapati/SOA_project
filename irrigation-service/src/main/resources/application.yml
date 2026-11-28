@@ -8,7 +8,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   application:
-    name: irrigation-service
+    name: irrigation-valve-service
   cloud:
     loadbalancer:
       retry:
@@ -42,7 +42,11 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: irrigation-valve-service
     prefer-ip-address: true
+    metadata-map:
+      display-name: irrigation-valve-service
+      frontend-clients: irrigationApi,valveApi
 
 management:
   endpoints:

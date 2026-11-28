@@ -16,7 +16,11 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: climate-service
     prefer-ip-address: true
+    metadata-map:
+      display-name: climate-service
+      frontend-clients: climateApi
 management:
   endpoints:
     web:

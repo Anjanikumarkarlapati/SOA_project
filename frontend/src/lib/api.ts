@@ -915,3 +915,211 @@ export function isPropertyEndpointUnavailableError(err: unknown): boolean {
   if (isBackendUnreachableError(err)) return true;
   return err instanceof ApiError && err.status === 404;
 }
+
+// ─── Daily Kisan Companion (/api/companion/** via :8080 Gateway) ──────────────
+export interface CompanionRoznamchaEntry {
+  entryId?: string;
+  id?: string;
+  farmId: string;
+  eventType?: string;
+  category?: string;
+  title: string;
+  summary?: string;
+  details?: string;
+  soilMoisturePct?: number;
+  rainMm?: number;
+  waterLitres?: number;
+  signature?: string;
+  sig?: string;
+  recordedAt?: string;
+  timestamp?: string;
+}
+
+export interface CreateRoznamchaPayload {
+  entryId?: string;
+  id?: string;
+  farmId?: string;
+  eventType?: string;
+  category?: string;
+  title: string;
+  summary?: string;
+  details?: string;
+  soilMoisturePct?: number;
+  rainMm?: number;
+  waterLitres?: number;
+  recordedAt?: string;
+  timestamp?: string;
+  sig?: string;
+}
+
+export interface CompanionPmfbyPack {
+  packId?: string;
+  id?: string;
+  farmId: string;
+  cropName: string;
+  lossCause: string;
+  incidentAt?: string;
+  incidentIso?: string;
+  deadlineAt?: string;
+  remainingHours?: number;
+  urgent?: boolean;
+  expired?: boolean;
+  lat: number;
+  lon: number;
+  mediaIds: string[];
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface CreatePmfbyPackPayload {
+  packId?: string;
+  id?: string;
+  farmId?: string;
+  cropName: string;
+  lossCause: string;
+  incidentAt?: string;
+  incidentIso?: string;
+  lat: number;
+  lon: number;
+  mediaIds?: string[];
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface CompanionPreferencesPayload {
+  farmerMode?: "simple" | "full" | (string & {});
+  language?: string;
+  stateCode?: string;
+  stateName?: string;
+  districtName?: string;
+  mandalOrBlock?: string;
+  lat?: number;
+  lon?: number;
+  areaUnit?: "ha" | "acres" | (string & {});
+  theme?: "light" | "dark" | (string & {});
+  pumpFlowLpm?: number;
+}
+
+export interface CompanionPreferences extends CompanionPreferencesPayload {
+  ownerEmail?: string;
+  farmScope?: string;
+  updatedAt?: string;
+}
+
+export interface CompanionFpoSummary {
+  farmScope?: string;
+  totalParcels?: number;
+  totalCrops?: number;
+  totalSensors?: number;
+  onlineSensors?: number;
+  totalValves?: number;
+  openValves?: number;
+  roznamchaCount?: number;
+  pmfbyPackCount?: number;
+  degradedPeers?: string[];
+  generatedAt?: string;
+}
+
+export interface VerifyPulsePayload {
+  url?: string;
+  text?: string;
+  stateCode?: string;
+  districtName?: string;
+  language?: string;
+}
+
+export interface CompanionPulseVerification {
+  id?: string;
+  url?: string;
+  platform?: string;
+  totalPercent: number;
+  tierLabel: string;
+  scamSignal?: boolean;
+  scamWarning?: string | null;
+  recycledWarning?: string | null;
+  summary?: string;
+  breakdown?: {
+    officialGovt: number;
+    crossSource: number;
+    recency: number;
+    groundSafety: number;
+  };
+  verifiedAt?: string;
+}
+
+export interface CompanionMandiResponse {
+  stateCode?: string;
+  crop?: string;
+  rates: Record<string, unknown>[];
+  mspBenchmarks?: Record<string, unknown>[];
+  updatedAt?: string;
+}
+
+export interface CompanionSchemesResponse {
+  stateCode: string;
+  schemes: Record<string, unknown>[];
+  centralSchemes?: Record<string, unknown>[];
+  stateSchemes?: Record<string, unknown>[];
+  agristackChecklist?: Record<string, unknown>[];
+  updatedAt?: string;
+}
+
+export const companionApi = {
+  listRoznamcha: (token: string) =>
+    request<CompanionRoznamchaEntry[]>("/api/companion/roznamcha", {}, token),
+  createRoznamcha: (payload: CreateRoznamchaPayload, token: string) =>
+    request<CompanionRoznamchaEntry>(
+      "/api/companion/roznamcha",
+      { method: "POST", body: JSON.stringify(payload) },
+      token
+    ),
+  deleteRoznamcha: (entryId: string, token: string) =>
+    request<{ status?: string; entryId?: string } | void>(
+      `/api/companion/roznamcha/${encodeURIComponent(entryId)}`,
+      { method: "DELETE" },
+      token
+    ),
+  listPmfby: (token: string) =>
+    request<CompanionPmfbyPack[]>("/api/companion/pmfby", {}, token),
+  createPmfbyPack: (payload: CreatePmfbyPackPayload, token: string) =>
+    request<CompanionPmfbyPack>(
+      "/api/companion/pmfby",
+      { method: "POST", body: JSON.stringify(payload) },
+      token
+    ),
+  deletePmfbyPack: (packId: string, token: string) =>
+    request<{ status?: string; packId?: string } | void>(
+      `/api/companion/pmfby/${encodeURIComponent(packId)}`,
+      { method: "DELETE" },
+      token
+    ),
+  getPreferences: (token: string) =>
+    request<CompanionPreferences>("/api/companion/preferences", {}, token),
+  savePreferences: (payload: CompanionPreferencesPayload, token: string) =>
+    request<CompanionPreferences>(
+      "/api/companion/preferences",
+      { method: "PUT", body: JSON.stringify(payload) },
+      token
+    ),
+  getFpoSummary: (token: string) =>
+    request<CompanionFpoSummary>("/api/companion/fpo/summary", {}, token),
+  verifyPulse: (payload: VerifyPulsePayload, token: string) =>
+    request<CompanionPulseVerification>(
+      "/api/companion/pulse/verify",
+      { method: "POST", body: JSON.stringify(payload) },
+      token
+    ),
+  getMandi: (stateCode: string, crop: string | undefined, token: string) => {
+    const qs = new URLSearchParams();
+    if (stateCode?.trim()) qs.set("stateCode", stateCode.trim());
+    if (crop?.trim()) qs.set("crop", crop.trim());
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CompanionMandiResponse>(`/api/companion/mandi${suffix}`, {}, token);
+  },
+  getSchemes: (stateCode: string, token: string) => {
+    const qs = new URLSearchParams();
+    if (stateCode?.trim()) qs.set("stateCode", stateCode.trim());
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CompanionSchemesResponse>(`/api/companion/schemes${suffix}`, {}, token);
+  },
+};

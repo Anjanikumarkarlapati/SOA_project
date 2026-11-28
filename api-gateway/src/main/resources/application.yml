@@ -48,15 +48,15 @@ spring:
                 methods: GET
                 series: ""
                 exceptions: java.io.IOException,reactor.netty.http.client.PrematureCloseException
-        - id: sensor-service
-          uri: lb://sensor-service
+        - id: sensor-telemetry-service
+          uri: lb://sensor-telemetry-service
           predicates:
             - Path=/api/sensors/**,/api/telemetry/**
           filters:
             - name: CircuitBreaker
               args:
-                name: sensor-service
-                fallbackUri: forward:/fallback/sensor-service
+                name: sensor-telemetry-service
+                fallbackUri: forward:/fallback/sensor-telemetry-service
             # Inside the breaker: a dead instance is retried on the next one from Eureka before
             # the breaker counts a failure. GET only, so pooled connection resets or premature closes
             # when an instance dies can safely retry without re-sending mutations.
@@ -66,15 +66,15 @@ spring:
                 methods: GET
                 series: ""
                 exceptions: java.io.IOException,reactor.netty.http.client.PrematureCloseException
-        - id: crop-service
-          uri: lb://crop-service
+        - id: crop-property-farm-service
+          uri: lb://crop-property-farm-service
           predicates:
             - Path=/api/crops/**,/api/farm/**
           filters:
             - name: CircuitBreaker
               args:
-                name: crop-service
-                fallbackUri: forward:/fallback/crop-service
+                name: crop-property-farm-service
+                fallbackUri: forward:/fallback/crop-property-farm-service
             # Inside the breaker: a dead instance is retried on the next one from Eureka before
             # the breaker counts a failure. GET only, so pooled connection resets or premature closes
             # when an instance dies can safely retry without re-sending mutations.
@@ -120,15 +120,33 @@ spring:
                 methods: GET
                 series: ""
                 exceptions: java.io.IOException,reactor.netty.http.client.PrematureCloseException
-        - id: irrigation-service
-          uri: lb://irrigation-service
+        - id: irrigation-valve-service
+          uri: lb://irrigation-valve-service
           predicates:
             - Path=/api/irrigation/**,/api/valves/**
           filters:
             - name: CircuitBreaker
               args:
-                name: irrigation-service
-                fallbackUri: forward:/fallback/irrigation-service
+                name: irrigation-valve-service
+                fallbackUri: forward:/fallback/irrigation-valve-service
+            # Inside the breaker: a dead instance is retried on the next one from Eureka before
+            # the breaker counts a failure. GET only, so pooled connection resets or premature closes
+            # when an instance dies can safely retry without re-sending mutations.
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                series: ""
+                exceptions: java.io.IOException,reactor.netty.http.client.PrematureCloseException
+        - id: companion-service
+          uri: lb://companion-service
+          predicates:
+            - Path=/api/companion/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: companion-service
+                fallbackUri: forward:/fallback/companion-service
             # Inside the breaker: a dead instance is retried on the next one from Eureka before
             # the breaker counts a failure. GET only, so pooled connection resets or premature closes
             # when an instance dies can safely retry without re-sending mutations.
@@ -144,16 +162,16 @@ spring:
             - Path=/auth-service/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
-        - id: sensor-service-docs
-          uri: lb://sensor-service
+        - id: sensor-telemetry-service-docs
+          uri: lb://sensor-telemetry-service
           predicates:
-            - Path=/sensor-service/v3/api-docs
+            - Path=/sensor-telemetry-service/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
-        - id: crop-service-docs
-          uri: lb://crop-service
+        - id: crop-property-farm-service-docs
+          uri: lb://crop-property-farm-service
           predicates:
-            - Path=/crop-service/v3/api-docs
+            - Path=/crop-property-farm-service/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: climate-service-docs
@@ -168,10 +186,16 @@ spring:
             - Path=/recommendation-service/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
-        - id: irrigation-service-docs
-          uri: lb://irrigation-service
+        - id: irrigation-valve-service-docs
+          uri: lb://irrigation-valve-service
           predicates:
-            - Path=/irrigation-service/v3/api-docs
+            - Path=/irrigation-valve-service/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: companion-service-docs
+          uri: lb://companion-service
+          predicates:
+            - Path=/companion-service/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
       globalcors:
@@ -225,23 +249,29 @@ springdoc:
     urls:
       - name: auth-service
         url: /auth-service/v3/api-docs
-      - name: sensor-service
-        url: /sensor-service/v3/api-docs
-      - name: crop-service
-        url: /crop-service/v3/api-docs
+      - name: sensor-telemetry-service
+        url: /sensor-telemetry-service/v3/api-docs
+      - name: crop-property-farm-service
+        url: /crop-property-farm-service/v3/api-docs
       - name: climate-service
         url: /climate-service/v3/api-docs
       - name: recommendation-service
         url: /recommendation-service/v3/api-docs
-      - name: irrigation-service
-        url: /irrigation-service/v3/api-docs
+      - name: irrigation-valve-service
+        url: /irrigation-valve-service/v3/api-docs
+      - name: companion-service
+        url: /companion-service/v3/api-docs
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: api-gateway
     prefer-ip-address: true
+    metadata-map:
+      display-name: api-gateway
+      frontend-clients: gateway
 
 management:
   endpoints:

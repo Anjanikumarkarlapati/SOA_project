@@ -56,7 +56,11 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
+    appname: auth-service
     prefer-ip-address: true
+    metadata-map:
+      display-name: auth-service
+      frontend-clients: authApi
 
 management:
   endpoints:
