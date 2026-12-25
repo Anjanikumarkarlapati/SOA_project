@@ -116,11 +116,7 @@ registry fetch interval, and until it completes the gateway has no route targets
 
 ### Demo accounts
 
-| Email | Password | Role |
-|-------|----------|------|
-| `admin@agritech.io` | `admin1234` | ADMIN - full sensor, schedule and valve control |
-| `farmer@agritech.io` | `farmer1234` | FARMER - read-only telemetry and crop health |
-
+Demo credentials available on request.
 The dashboard never asks which role you are; nav and controls are filtered from the role inside
 the issued token.
 
